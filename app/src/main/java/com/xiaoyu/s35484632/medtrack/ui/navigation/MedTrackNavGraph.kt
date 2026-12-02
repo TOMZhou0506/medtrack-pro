@@ -203,9 +203,7 @@ fun MedTrackNavGraph(
 
                 HomeScreen(
                     patientId = loggedInPatientId,
-                    patientViewModel = patientViewModel,
                     medicationViewModel = medicationViewModel,
-                    medicationRecordViewModel = medicationRecordViewModel,
                     onAddMedicationClick = {
                         navController.navigate(Routes.ADD_MEDICATION) // add medication screen
                     },

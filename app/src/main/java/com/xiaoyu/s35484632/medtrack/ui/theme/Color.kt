@@ -2,10 +2,7 @@ package com.xiaoyu.s35484632.medtrack.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
-
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+internal val Teal = Color(0xFF006B62)
+internal val Mint = Color(0xFF80D5C6)
+internal val WarmWhite = Color(0xFFFAF9F5)
+internal val Charcoal = Color(0xFF171D1B)

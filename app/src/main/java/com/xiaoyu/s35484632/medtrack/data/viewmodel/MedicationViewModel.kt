@@ -94,15 +94,7 @@ class MedicationViewModel(application: Application) : AndroidViewModel(applicati
         isTaken: Boolean
     ) {
         viewModelScope.launch {
-            val today =
-                java.time.LocalDate.now().toString()
-
-            val updatedMedication =
-                medication.copy(
-                    isTaken = isTaken,
-                    takenDate = if (isTaken) today else null
-                )
-            medicationRepository.updateMedication(updatedMedication)
+            medicationRepository.markTaken(medication, isTaken)
         }
     }
 }

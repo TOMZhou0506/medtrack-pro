@@ -49,6 +49,9 @@ interface MedicationDao {
     /**
      * Updates an existing medication record.
      */
+    @Query("UPDATE medications SET isTaken = :taken, takenDate = :date WHERE patientId = :patient AND medicationId = :id")
+    suspend fun mark(patient: String, id: Int, taken: Boolean, date: String?): Int
+
     @Update
     suspend fun updateMedication(medication: MedicationEntity)
 

@@ -21,9 +21,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun HomeScreen(
     patientId: String,
-    patientViewModel: PatientViewModel,
     medicationViewModel: MedicationViewModel,
-    medicationRecordViewModel: MedicationRecordViewModel,
     onAddMedicationClick: () -> Unit,
     onMedicationRecordClick: () -> Unit
 ) {
@@ -40,15 +38,6 @@ fun HomeScreen(
         }
     }
     val takenCount = schedule.count { it.isTaken && it.takenDate == today.toString() }
-    val message by medicationRecordViewModel.message.collectAsState()
-    val snackbar = remember { SnackbarHostState() }
-    LaunchedEffect(message) {
-        if (message.isNotBlank()) {
-            snackbar.showSnackbar(message, duration = SnackbarDuration.Short)
-            medicationRecordViewModel.clearMessage()
-        }
-    }
-
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -94,14 +83,8 @@ fun HomeScreen(
                     }
                     HorizontalDivider()
                 }
-                item {
-                    OutlinedButton(onClick = {
-                        medicationRecordViewModel.saveTodayRecord(patientId, schedule.size, takenCount)
-                    }) { Text("Save daily summary") }
-                }
             }
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
 }
 
