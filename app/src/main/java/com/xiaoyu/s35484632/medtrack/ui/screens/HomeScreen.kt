@@ -1,39 +1,23 @@
 package com.xiaoyu.s35484632.medtrack.ui.screens
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.xiaoyu.s35484632.medtrack.data.local.entity.MedicationEntity
+import com.xiaoyu.s35484632.medtrack.data.viewmodel.MedicationRecordViewModel
 import com.xiaoyu.s35484632.medtrack.data.viewmodel.MedicationViewModel
 import com.xiaoyu.s35484632.medtrack.data.viewmodel.PatientViewModel
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
-import com.xiaoyu.s35484632.medtrack.data.viewmodel.MedicationRecordViewModel
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import kotlinx.coroutines.delay
+
 @Composable
 fun HomeScreen(
     patientId: String,
@@ -41,191 +25,107 @@ fun HomeScreen(
     medicationViewModel: MedicationViewModel,
     medicationRecordViewModel: MedicationRecordViewModel,
     onAddMedicationClick: () -> Unit,
-    onMedicationRecordClick: () -> Unit  // medication record button(HD I)
-){
-    var patientName by remember { mutableStateOf("") }
-
-
-    val todayDate = remember {
-        SimpleDateFormat("EEEE, dd MMM yyyy", Locale.getDefault()).format(Date())
+    onMedicationRecordClick: () -> Unit
+) {
+    val medicationFlow = remember(patientId, medicationViewModel) {
+        medicationViewModel.getMedicationsByPatientId(patientId)
     }
-
-    LaunchedEffect(patientId) {
-        patientViewModel.getPatientById(patientId) { patient ->
-            patientName = patient?.name ?: "Patient"
+    val medications by medicationFlow.collectAsState(initial = emptyList())
+    val schedule = remember(medications) { medications.sortedBy { it.scheduledTime.padStart(5, '0') } }
+    var today by remember { mutableStateOf(LocalDate.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            today = LocalDate.now()
+            delay(30_000)
         }
     }
-
-
-    val medications by medicationViewModel
-        .getMedicationsByPatientId(patientId)
-        .collectAsState(initial = emptyList())
-
-    val recordMessage by medicationRecordViewModel
-        .message
-        .collectAsState()
-
-    LaunchedEffect(recordMessage) {
-        if (recordMessage.isNotBlank()) {
-            kotlinx.coroutines.delay(2000)
+    val takenCount = schedule.count { it.isTaken && it.takenDate == today.toString() }
+    val message by medicationRecordViewModel.message.collectAsState()
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(message) {
+        if (message.isNotBlank()) {
+            snackbar.showSnackbar(message, duration = SnackbarDuration.Short)
             medicationRecordViewModel.clearMessage()
         }
     }
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
 
-        Text(
-            text = "Hello, $patientName",
-            fontSize = 26.sp
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        Text(text = todayDate)
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(text = "Patient ID: $patientId")
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Text(
-            text = "Today's Medications",
-            fontSize = 22.sp
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Button(
-            onClick = onAddMedicationClick,
-            modifier = Modifier.fillMaxWidth()
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Add Medication")
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Button(
-            onClick = {
-
-                val today =
-                    java.time.LocalDate.now().toString()
-
-                val totalMedications =
-                    medications.size
-
-                val takenMedications =
-                    medications.count { medication ->
-                        medication.isTaken &&
-                                medication.takenDate == today
-                    }
-
-                medicationRecordViewModel.saveTodayRecord(
-                    patientId = patientId,
-                    totalMedications = totalMedications,
-                    takenMedications = takenMedications
-                )
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Save Today Record")
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        OutlinedButton(
-            onClick = onMedicationRecordClick,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("View Medication Record Calendar")
-        }
-        if (recordMessage.isNotBlank()) {
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(text = recordMessage)
-        }
-
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        if (medications.isEmpty()) {
-            Text(text = "No medications found.")
-        } else {
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(bottom = 24.dp)
-            ) {
-                items(medications) { medication ->
-                    val today =
-                        java.time.LocalDate.now().toString()
-                    val takenToday =
-                        medication.isTaken &&
-                                medication.takenDate == today
-                    MedicationCard(
-                        medication = medication,
-                        isTaken = takenToday,
-                        onTakenChange = { checked: Boolean ->
-                            medicationViewModel.updateTakenStatus(
-                                medication = medication,
-                                isTaken = checked
-                            )
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Today", Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge)
+                    TextButton(onClick = onMedicationRecordClick) { Text("Calendar") }
+                }
+                Text(today.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (schedule.isEmpty()) {
+                item {
+                    OutlinedCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text("Your medication schedule", style = MaterialTheme.typography.titleLarge)
+                            Text("Add a medication to start tracking it here.")
+                            Button(onClick = onAddMedicationClick) { Text("Add your first medication") }
                         }
-                    )
+                    }
+                }
+            } else {
+                item {
+                    Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.large) {
+                        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text("$takenCount of ${schedule.size} marked as taken", style = MaterialTheme.typography.titleMedium)
+                            LinearProgressIndicator(progress = { takenCount.toFloat() / schedule.size }, modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Schedule", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                        TextButton(onClick = onAddMedicationClick) { Text("Add medication") }
+                    }
+                }
+                items(schedule, key = { it.medicationId }) { medication ->
+                    MedicationRow(medication, medication.isTaken && medication.takenDate == today.toString()) { checked ->
+                        medicationViewModel.updateTakenStatus(medication, checked)
+                    }
+                    HorizontalDivider()
+                }
+                item {
+                    OutlinedButton(onClick = {
+                        medicationRecordViewModel.saveTodayRecord(patientId, schedule.size, takenCount)
+                    }) { Text("Save daily summary") }
                 }
             }
         }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
 }
 
 @Composable
-fun MedicationCard(
-    medication: MedicationEntity,
-    isTaken: Boolean,
-    onTakenChange: (Boolean) -> Unit
-)
-{
-    Card(
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(
-                        text = medication.medicationName,
-                        fontSize = 20.sp
-                    )
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    Text(text = "Time: ${medication.scheduledTime}")
-                }
-
-                Checkbox(
-                    checked = isTaken,
-                    onCheckedChange = onTakenChange
-                )
+private fun MedicationRow(medication: MedicationEntity, taken: Boolean, onChange: (Boolean) -> Unit) {
+    var expanded by rememberSaveable(medication.medicationId) { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Text(medication.scheduledTime, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(medication.medicationName, style = MaterialTheme.typography.titleMedium)
+                Text(medication.dosage, style = MaterialTheme.typography.bodyMedium)
             }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(text = "Dosage: ${medication.dosage}")
-            Text(text = "Frequency: ${medication.frequency}")
-            Text(text = "Type: ${medication.medicationType}")
-
-            if (medication.notes.isNotBlank()) {
-                Text(text = "Notes: ${medication.notes}")
+            if (taken) {
+                OutlinedButton(onClick = { onChange(false) }) { Text("Taken · Undo") }
+            } else {
+                FilledTonalButton(onClick = { onChange(true) }) { Text("Mark taken") }
             }
+        }
+        TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Hide details" else "Show details") }
+        if (expanded) {
+            Text("Frequency: ${medication.frequency}")
+            Text("Type: ${medication.medicationType}")
+            if (medication.notes.isNotBlank()) Text("Notes: ${medication.notes}")
         }
     }
 }
